@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Secure Token Sharing</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav>
+    <div class="container">
+      <a href="#" class="logo">
+        <span class="logo-icon">🔐</span>
+        <span>CASE</span>
+      </a>
+      <div class="nav-right">
+        <div class="nav-user">
+          <div class="user-badge">👤 Admin</div>
+          <a href="/logout" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;">Logout</a>
+        </div>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+          <span>🌙</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main>
+    <div class="container">
+      <!-- Header -->
+      <div class="dashboard-header">
+        <div class="dashboard-title">
+          <span style="font-size: 32px;">🔐</span>
+          <div>
+            <h1>Secure Information Sharing Platform</h1>
+            <p class="dashboard-subtitle">Encrypt → Generate Token → Share (Time-Limited, Role-Bound, Encrypted Search)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div id="alerts"></div>
+
+      <!-- Quick Stats -->
+      <div class="quick-stats">
+        <div class="stat-card">
+          <div class="stat-value" id="docCount">0</div>
+          <div class="stat-label">Documents Stored</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="tokenCount">0</div>
+          <div class="stat-label">Active Tokens</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="searchCount">0</div>
+          <div class="stat-label">Token Uses</div>
+        </div>
+      </div>
+
+      <!-- STEP 1: SECURE DOCUMENT STORAGE -->
+      <div class="card" style="margin-bottom: 30px; border: 3px solid var(--primary); background: rgba(59, 130, 246, 0.02);">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span style="background: var(--primary); color: white; border-radius: 50%; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; margin-right: 12px;">1️⃣</span>
+            Secure Document Storage
+          </h2>
+          <span class="card-badge encrypted" style="background: var(--primary); color: white;">🔒 AES-256-GCM</span>
+        </div>
+
+        <div style="background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 16px; margin-bottom: 20px; border-radius: 4px;">
+          <p style="margin: 0; font-size: 14px;">
+            <strong>Objective:</strong> Encrypt and store plaintext documents with encrypted index tokens. No plaintext is ever stored on the server.
+          </p>
+        </div>
+
+        <div class="grid grid-2">
+          <!-- Storage Form -->
+          <div>
+            <form id="ingestForm">
+              <!-- Input Mode Selection -->
+              <div class="form-group">
+                <label><strong>📝 Input Method</strong></label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <button type="button" class="btn" id="modeTextBtn" style="background: var(--primary); color: white;" onclick="switchInputMode('text')">📄 Text Input</button>
+                  <button type="button" class="btn" id="modeFileBtn" style="background: var(--bg-alt); color: var(--text);" onclick="switchInputMode('file')">📁 File Upload</button>
+                </div>
+              </div>
+
+              <!-- Text Input Section -->
+              <div id="textInputSection">
+                <div class="form-group">
+                  <label for="docText"><strong>📄 Plaintext Text (Local Browser Memory Only)</strong></label>
+                  <textarea id="docText" placeholder="Enter sensitive content (credit cards, SSNs, passwords, medical records, etc.)..." style="min-height: 180px;"></textarea>
+                  <div style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); padding: 8px; border-radius: 4px; margin-top: 8px;">
+                    <p style="margin: 0; font-size: 11px; color: var(--success); font-weight: bold;">
+                      🔐 ZERO-TRUST ENCRYPTION ENFORCED
+                    </p>
+                    <p style="margin: 4px 0 0; font-size: 10px; color: var(--text-secondary);">
+                      ✅ Plaintext stays in browser memory only<br/>
+                      ✅ Local encryption before upload (AES-256-GCM)<br/>
+                      ✅ Keywords extracted client-side<br/>
+                      ✅ Server receives ONLY encrypted data
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- File Upload Section -->
+              <div id="fileInputSection" style="display: none;">
+                <div class="form-group">
+                  <label for="docFile"><strong>📁 Upload File (TXT, PDF, DOCX)</strong></label>
+                  <input type="file" id="docFile" accept=".txt,.pdf,.docx" style="padding: 8px; border: 1px solid var(--border); border-radius: 4px; width: 100%; cursor: pointer;">
+                  <div style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); padding: 8px; border-radius: 4px; margin-top: 8px;">
+                    <p style="margin: 0; font-size: 11px; color: var(--success); font-weight: bold;">
+                      🔐 ZERO-TRUST FILE ENCRYPTION
+                    </p>
+                    <p style="margin: 4px 0 0; font-size: 10px; color: var(--text-secondary);">
+                      ✅ File content read locally<br/>
+                      ✅ Encrypted in browser (AES-256-GCM)<br/>
+                      ✅ Server receives ONLY encrypted data<br/>
+                      ✅ No plaintext transmitted
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="ingestIntent"><strong>🎯 Document Sensitivity Level (IMPORTANT FOR SEARCH)</strong></label>
+                <select id="ingestIntent" onchange="updateRiskWarning()">
+                  <option value="normal">Normal - Standard Data</option>
+                  <option value="high-risk">🔴 High-Risk - Sensitive/Confidential Data</option>
+                </select>
+                <div id="riskWarning" style="background: rgba(251, 146, 60, 0.1); border: 1px solid rgba(251, 146, 60, 0.3); padding: 10px; margin-top: 8px; border-radius: 4px; font-size: 11px; color: var(--text-secondary); display: none;">
+                  <p style="margin: 0 0 6px; font-weight: bold; color: var(--warning);">⚠️ High-Risk Document:</p>
+                  <p style="margin: 0;">This document can ONLY be found by tokens generated with the same <strong>HIGH-RISK intent</strong>. Normal-intent tokens will NOT return results.</p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label><strong>👥 Who Can Search This Document?</strong></label>
+                <div style="background: var(--bg-alt); padding: 12px; border-radius: 4px; border: 1px solid var(--border);">
+                  <div style="margin-bottom: 8px;">
+                    <input type="checkbox" id="allowedRoleAdmin" name="allowedRoles" value="admin" checked>
+                    <label for="allowedRoleAdmin" style="margin-left: 6px; cursor: pointer;">
+                      <strong>🔑 Admin</strong>
+                    </label>
+                  </div>
+                  <div>
+                    <input type="checkbox" id="allowedRoleEmployee" name="allowedRoles" value="employee" checked>
+                    <label for="allowedRoleEmployee" style="margin-left: 6px; cursor: pointer;">
+                      <strong>👨‍💼 Employee</strong>
+                    </label>
+                  </div>
+                </div>
+                <small style="color: var(--text-secondary); display: block; margin-top: 6px;">
+                  ℹ️ Document will be indexed separately for each selected role. Users can only search with tokens for their role.
+                </small>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-full">
+                <span>🔐 Encrypt Locally & Upload</span>
+              </button>
+            </form>
+
+            <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); padding: 10px; border-radius: 4px; margin-top: 12px; font-size: 11px;">
+              <p style="margin: 0 0 6px; font-weight: bold; color: var(--primary);">🛡️ Zero-Trust Encryption</p>
+              <ul style="margin: 0; padding-left: 16px; font-size: 10px; color: var(--text-secondary);">
+                <li>✅ Document encrypted in browser (Web Crypto API)</li>
+                <li>✅ Only ciphertext sent to server</li>
+                <li>❌ Server never sees plaintext</li>
+                <li>🔐 Even if server is hacked, data stays encrypted</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Storage Status -->
+          <div>
+            <div style="background: var(--bg-alt); padding: 20px; border-radius: 6px; min-height: 250px; display: flex; align-items: center; justify-content: center;">
+              <div id="ingestStatus" style="text-align: center;">
+                <p style="color: var(--text-secondary); margin: 0; font-size: 13px;">
+                  Submit a document to encrypt and store it securely.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: CREATE TIME-LIMITED ACCESS TOKEN -->
+      <div class="card" style="margin-bottom: 30px; border: 3px solid var(--warning); background: rgba(251, 146, 60, 0.02);">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span style="background: var(--warning); color: white; border-radius: 50%; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; margin-right: 12px;">2️⃣</span>
+            Create Secure Access Token
+          </h2>
+          <span class="card-badge" style="background: var(--warning); color: white;">⏱️ 3 Minutes</span>
+        </div>
+
+        <div style="background: rgba(251, 146, 60, 0.1); border-left: 4px solid var(--warning); padding: 16px; margin-bottom: 20px; border-radius: 4px;">
+          <p style="margin: 0; font-size: 14px;">
+            <strong>Objective:</strong> Generate a time-limited encrypted token for secure information sharing. Token expires in 3 minutes. Share this token with others to grant temporary encrypted search access.
+          </p>
+        </div>
+
+        <div class="grid grid-2">
+          <!-- Token Generation Form -->
+          <div>
+            <form id="tokenForm">
+              <div class="form-group">
+                <label for="tokenKeyword"><strong>🔍 Keyword to Share</strong></label>
+                <input type="text" id="tokenKeyword" placeholder="e.g., 'password', 'api_key', 'secret'" required>
+                <small style="color: var(--text-secondary);">Plaintext keyword stays on your machine. Only encrypted token is generated.</small>
+              </div>
+
+              <div class="form-group">
+                <label><strong>🎯 Access Level</strong></label>
+                <select id="tokenIntent">
+                  <option value="normal">Normal Access</option>
+                  <option value="high-risk">High-Risk Access</option>
+                </select>
+                <small style="color: var(--text-secondary);">Define the security level for this token.</small>
+              </div>
+
+              <div class="form-group">
+                <label><strong>👤 Who Can Use This Token?</strong></label>
+                <select id="tokenOwnerRole">
+                  <option value="admin">🔑 Admin Only</option>
+                  <option value="employee">👨‍💼 Employee</option>
+                </select>
+                <small style="color: var(--text-secondary);" id="tokenOwnerHint">This token can be used by Admin users to search.</small>
+              </div>
+
+              <button type="button" class="btn btn-primary w-full" onclick="generateAccessToken()">
+                🔑 Generate 3-Minute Token
+              </button>
+            </form>
+          </div>
+
+          <!-- Token Display -->
+          <div>
+            <div id="tokenStatusArea" style="background: var(--bg-alt); padding: 20px; border-radius: 6px; min-height: 250px;">
+              <p style="color: var(--text-secondary); text-align: center; margin: 0; font-size: 13px;">
+                Generate a token to see the encrypted access code and countdown timer.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: SEARCH USING SECURE TOKEN -->
+      <div class="card" style="margin-bottom: 30px; border: 3px solid var(--success); background: rgba(34, 197, 94, 0.02);">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span style="background: var(--success); color: white; border-radius: 50%; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; margin-right: 12px;">3️⃣</span>
+            Search Using Encrypted Tokens
+          </h2>
+          <span class="card-badge" style="background: var(--success); color: white;">🔒 Token-Only</span>
+        </div>
+
+        <div style="background: rgba(34, 197, 94, 0.1); border-left: 4px solid var(--success); padding: 16px; margin-bottom: 20px; border-radius: 4px;">
+          <p style="margin: 0; font-size: 14px;">
+            <strong>Objective:</strong> Use encrypted tokens from Step 2 to search. Paste the generated tokens manually. Server searches encrypted data without decryption. Results show encrypted content preview.
+          </p>
+        </div>
+
+        <div class="grid grid-2">
+          <!-- Token Input & Search Control -->
+          <div>
+            <h4 style="margin-top: 0; color: var(--text);">🔐 Manual Token Input</h4>
+            
+            <div style="margin-bottom: 16px;">
+              <label style="font-size: 12px; color: var(--text-secondary); font-weight: bold;">📋 Index Token (from Step 2):</label>
+              <textarea id="indexTokenInput" placeholder="Paste the encrypted index token here..." style="font-size: 11px; min-height: 70px; font-family: monospace; margin-top: 6px;"></textarea>
+              <small style="color: var(--text-secondary); display: block; margin-top: 4px;">The index token is used to match against encrypted index.</small>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+              <label style="font-size: 12px; color: var(--text-secondary); font-weight: bold;">🔑 Search Token (from Step 2):</label>
+              <textarea id="searchTokenInput" placeholder="Paste the encrypted search token here..." style="font-size: 11px; min-height: 70px; font-family: monospace; margin-top: 6px;"></textarea>
+              <small style="color: var(--text-secondary); display: block; margin-top: 4px;">The search token validates authorization and handles expiry.</small>
+            </div>
+
+            <button type="button" class="btn btn-success w-full" onclick="performTokenSearch()" style="margin-bottom: 8px;">
+              🔍 Execute Encrypted Search
+            </button>
+            <small style="color: var(--text-secondary); font-size: 11px; display: block;">
+              💡 Copy-paste tokens from Step 2. Both tokens required. Check token validity.
+            </small>
+          </div>
+
+          <!-- Search Results -->
+          <div>
+            <h4 style="margin-top: 0; color: var(--text);">📄 Search Results & Encrypted Content</h4>
+            <div style="background: var(--bg-alt); padding: 16px; border-radius: 6px; min-height: 250px; display: flex; flex-direction: column;">
+              <div id="searchResults" style="flex: 1;">
+                <p style="color: var(--text-secondary); text-align: center; margin: 0; font-size: 12px;">
+                  No search executed yet
+                </p>
+              </div>
+              <div id="resultCount" style="margin-top: 12px; padding: 8px; background: white; border-radius: 4px; text-align: center; font-size: 12px; color: var(--text-secondary); font-weight: bold;">
+                0 matches
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECURITY INFORMATION -->
+      <div class="card" style="margin-bottom: 30px;">
+        <div class="card-header">
+          <h2 class="card-title">🛡️ Security Guarantees</h2>
+        </div>
+
+        <div class="grid grid-2">
+          <div style="background: rgba(34, 197, 94, 0.1); border-left: 4px solid var(--success); padding: 16px; border-radius: 6px;">
+            <h4 style="margin-top: 0; color: var(--success);">✅ What's Encrypted</h4>
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
+              <li>Document content (AES-256-GCM)</li>
+              <li>Search tokens (HMAC-SHA256)</li>
+              <li>Index tokens (HMAC-SHA256)</li>
+              <li>All plaintext never stored</li>
+            </ul>
+          </div>
+
+          <div style="background: rgba(251, 146, 60, 0.1); border-left: 4px solid var(--warning); padding: 16px; border-radius: 6px;">
+            <h4 style="margin-top: 0; color: var(--warning);">⏱️ Token Protection</h4>
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
+              <li>3-minute expiry (auto-rejects)</li>
+              <li>Role-bound (admin only here)</li>
+              <li>Intent-bound (normal/high-risk)</li>
+              <li>Cannot be forged or reused</li>
+            </ul>
+          </div>
+
+          <div style="background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 16px; border-radius: 6px;">
+            <h4 style="margin-top: 0; color: var(--primary);">🔐 Search Privacy</h4>
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
+              <li>No plaintext keywords sent</li>
+              <li>No decryption on server</li>
+              <li>Results returned encrypted</li>
+              <li>Server never sees access</li>
+            </ul>
+          </div>
+
+          <div style="background: rgba(229, 62, 62, 0.1); border-left: 4px solid var(--danger); padding: 16px; border-radius: 6px;">
+            <h4 style="margin-top: 0; color: var(--danger);">❌ What Server Cannot See</h4>
+            <ul style="margin: 0; padding-left: 20px; font-size: 13px;">
+              <li>Plaintext documents</li>
+              <li>Plaintext keywords/search terms</li>
+              <li>Master encryption key</li>
+              <li>User search behavior</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUDIT LOG -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📋 Token & Search Activity Log</h2>
+          <button class="btn btn-secondary" onclick="refreshAuditLog()" style="padding: 6px 12px; font-size: 13px;">
+            🔄 Refresh
+          </button>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table id="auditTable">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Action</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditBody">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 20px;">
+                  No activity yet
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer style="background: var(--bg-card); border-top: 1px solid var(--border); padding: 20px; text-align: center; color: var(--text-secondary); font-size: 13px;">
+    <p>🔐 CASE - Context-Aware Secure String Matching | Encrypted Search Without Decryption | Token-Based Secure Sharing</p>
+  </footer>
+
+  <script src="/static/js/crypto_client.js"></script>
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>
